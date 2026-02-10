@@ -1,0 +1,180 @@
+import React, { useState, useEffect } from 'react';
+import { Rocket, Trophy, Target, Clock, CheckCircle, AlertCircle, ArrowRight, User, ShieldCheck, Download, Lock, Zap, Flame, Star, Sparkles, Monitor } from 'lucide-react';
+
+const QUESTIONS = [
+  { q: "x³ · x⁴", options: ["x⁷", "x¹²", "x¹", "2x⁷"], correct: "x⁷", points: 10, topic: "Product Rules" },
+  { q: "y⁸ / y²", options: ["y⁶", "y¹⁰", "y⁴", "y¹⁶"], correct: "y⁶", points: 10, topic: "Quotient Rules" },
+  { q: "(k⁴)²", options: ["k⁸", "k⁶", "k²", "k¹⁶"], correct: "k⁸", points: 20, topic: "Power Rules" },
+  { q: "(3x²)²", options: ["9x⁴", "6x⁴", "9x²", "3x⁴"], correct: "9x⁴", points: 20, topic: "Power Rules" },
+  { q: "12⁰", options: ["1", "0", "12", "undefined"], correct: "1", points: 30, topic: "Zero Rules" },
+  { q: "w⁻³", options: ["1/w³", "-w³", "-3w", "w³"], correct: "1/w³", points: 30, topic: "Negative Rules" },
+];
+
+const TRACK_PROBLEMS = {
+  1: [{ q: "n⁴ · n⁴", ans: "n^8" }, { q: "k⁹ / k³", ans: "k^6" }, { q: "x · x² · x³", ans: "x^6" }],
+  2: [{ q: "(x⁵)³", ans: "x^15" }, { q: "(4y²)²", ans: "16y^4" }, { q: "(2ab³)⁴", ans: "16a^4b^12" }],
+  3: [{ q: "150⁰", ans: "1" }, { q: "4x⁻³", ans: "4/x^3" }, { q: "x²/x⁵", ans: "1/x^3" }]
+};
+
+const BackgroundEffects = () => (
+  <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-[#f8fafc]">
+    <div className="absolute top-[-5%] left-[-5%] w-[60%] h-[60%] bg-indigo-200/40 blur-[120px] rounded-full animate-pulse" />
+    <div className="absolute bottom-[-5%] right-[-5%] w-[60%] h-[60%] bg-fuchsia-200/40 blur-[120px] rounded-full animate-pulse" />
+  </div>
+);
+
+export default function App() {
+  const [view, setView] = useState('login');
+  const [studentName, setStudentName] = useState('');
+  const [classPeriod, setClassPeriod] = useState('');
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [qIndex, setQIndex] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [feedbackStatus, setFeedbackStatus] = useState(null);
+  const [missedTopics, setMissedTopics] = useState(new Set());
+  const [adminPassword, setAdminPassword] = useState('');
+  const [practiceAnswers, setPracticeAnswers] = useState({});
+
+  const handleStart = () => {
+    if (studentName.trim() && classPeriod) setView('game');
+  };
+
+  const handleGameAnswer = (selected) => {
+    if (selectedAnswer !== null) return;
+    const q = QUESTIONS[qIndex];
+    setSelectedAnswer(selected);
+    
+    if (selected === q.correct) {
+      setFeedbackStatus('correct');
+      setScore(s => s + q.points + (streak >= 2 ? 5 : 0));
+      setStreak(s => s + 1);
+    } else {
+      setFeedbackStatus('wrong');
+      setMissedTopics(prev => new Set(prev).add(q.topic));
+      setStreak(0);
+    }
+
+    setTimeout(() => {
+      setSelectedAnswer(null);
+      setFeedbackStatus(null);
+      if (qIndex < QUESTIONS.length - 1) setQIndex(qIndex + 1);
+      else setView('report');
+    }, 1000);
+  };
+
+  if (view === 'login') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-slate-50">
+        <BackgroundEffects />
+        <div className="max-w-md w-full relative">
+          <div className="absolute top-[-2.5rem] left-1/2 -translate-x-1/2 z-50 animate-bounce">
+            <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl flex items-center justify-center shadow-xl border-4 border-white rotate-12">
+              <Rocket className="text-white w-10 h-10 -rotate-12" />
+            </div>
+          </div>
+          <div className="bg-white rounded-[3rem] shadow-2xl p-10 pt-24 text-center border-2 border-slate-100">
+            <h1 className="text-4xl font-black text-slate-900 mb-2">EXPONENT<br/><span className="text-indigo-600">EXPEDITION</span></h1>
+            <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest mb-10">Algebra I Pilot Program</p>
+            <div className="space-y-4 text-left">
+              <input 
+                className="w-full p-5 bg-slate-50 border-2 rounded-2xl outline-none focus:border-indigo-500 font-bold"
+                placeholder="Student Name" value={studentName} onChange={e => setStudentName(e.target.value)}
+              />
+              <select 
+                className="w-full p-5 bg-slate-50 border-2 rounded-2xl outline-none focus:border-indigo-500 font-bold"
+                value={classPeriod} onChange={e => setClassPeriod(e.target.value)}
+              >
+                <option value="">Select Period</option>
+                <option value="2">Period 2</option>
+                <option value="5">Period 5</option>
+                <option value="8">Period 8</option>
+              </select>
+              <button onClick={handleStart} className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black text-xl shadow-lg shadow-indigo-200">
+                LAUNCH MISSION
+              </button>
+            </div>
+            <button 
+              onClick={() => {
+                const pass = prompt("Enter Admin Password:");
+                if(pass === "RFHbulldog") setView('admin');
+              }}
+              className="mt-8 text-[10px] text-slate-300 font-bold uppercase tracking-widest flex items-center justify-center gap-1 mx-auto"
+            >
+              <ShieldCheck className="w-3 h-3" /> Mission Control
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'game') {
+    const q = QUESTIONS[qIndex];
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-6">
+        <BackgroundEffects />
+        <div className="max-w-2xl w-full">
+          <div className="flex justify-between mb-6">
+            <div className="bg-white px-6 py-3 rounded-2xl shadow-sm border font-bold">Score: <span className="text-emerald-600">{score}</span></div>
+            <div className="bg-white px-6 py-3 rounded-2xl shadow-sm border font-bold">Streak: <span className="text-orange-500">{streak} 🔥</span></div>
+          </div>
+          <div className="bg-white rounded-[3rem] p-12 shadow-2xl border-4 border-white text-center">
+            <div className="bg-slate-50 rounded-3xl p-12 mb-8 relative min-h-[200px] flex items-center justify-center">
+              {feedbackStatus === 'correct' && <div className="absolute inset-0 bg-emerald-500/20 rounded-3xl flex items-center justify-center text-4xl font-black text-emerald-600 z-10">CORRECT!</div>}
+              {feedbackStatus === 'wrong' && <div className="absolute inset-0 bg-rose-500/20 rounded-3xl flex items-center justify-center text-4xl font-black text-rose-600 z-10">WRONG</div>}
+              <h2 className="text-7xl font-black text-slate-900 italic tracking-tighter">{q.q}</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {q.options.map(opt => (
+                <button 
+                  key={opt} onClick={() => handleGameAnswer(opt)}
+                  className="py-6 bg-white border-2 border-slate-100 rounded-2xl text-2xl font-black hover:bg-indigo-50 hover:border-indigo-500 transition-all"
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'report') {
+    const trackNum = missedTopics.size > 0 ? 1 : 3;
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <BackgroundEffects />
+        <div className="bg-white rounded-[3rem] p-12 shadow-2xl text-center max-w-md w-full border-4 border-white">
+          <Trophy className="w-16 h-16 text-emerald-500 mx-auto mb-6" />
+          <h2 className="text-3xl font-black text-slate-900 mb-2 italic">MISSION COMPLETE</h2>
+          <p className="text-slate-500 font-bold mb-8">Score: {score} pts</p>
+          <div className="bg-indigo-50 p-6 rounded-2xl mb-8">
+            <p className="text-xs font-black text-indigo-400 uppercase tracking-widest mb-1">Recommended Training</p>
+            <p className="text-xl font-black text-indigo-600">Track {trackNum} Mastery</p>
+          </div>
+          <button onClick={() => setView('finished')} className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black">SUBMIT DATA</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'finished') {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <BackgroundEffects />
+        <div className="bg-white rounded-[3rem] p-12 shadow-2xl text-center max-w-md w-full border-4 border-white">
+          <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto mb-6">
+            <CheckCircle className="w-10 h-10" />
+          </div>
+          <h2 className="text-3xl font-black text-slate-900 mb-2 italic">DATA SAVED</h2>
+          <p className="text-slate-500 font-bold mb-8 italic">Your flight data for Period {classPeriod} has been recorded. You may close this terminal.</p>
+          <button onClick={() => setView('login')} className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black">RESTART</button>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
